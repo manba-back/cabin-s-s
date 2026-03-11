@@ -109,8 +109,13 @@ class BleakDevice(BaseDevice):
 
     def _bleak_data_handler(self, sender, data: bytearray):
         """处理原始BLE数据"""
-        # 这里需要具体的解析逻辑，暂时透传
-        # 实际使用时应传入具体的解析函数
+        # [DEPLOY] 这里需要具体的解析逻辑，暂时透传
+        # 实际使用时应传入具体的解析函数，或根据 self.config.name_prefix 判断解析方式
+        
+        # 示例解析：如果是 EEG 设备，通常是 Int16 数组
+        # if self.name.startswith("EEG"):
+        #     parsed = struct.unpack(f"<{len(data)//2}h", data)
+        
         parsed_data = {
             "device_id": self.address,
             "raw_data": list(data),

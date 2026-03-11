@@ -342,7 +342,8 @@ class DatabaseManager:
         获取待上传的数据游标
         (目前仅作为预留接口，实际需配合 upload_status 表)
         """
-        # TODO: 实现待上传数据查询
+        # [DEPLOY] 实际部署时，应在数据库增加一个表专门记录上传状态，
+        # 或者在 biosignal_data 表中增加 'uploaded' 字段
         return []
 
     def get_biosignal_chunk(self, experiment_id: int, start_id: int, limit: int = 1000) -> List[Dict]:

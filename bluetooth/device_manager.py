@@ -132,7 +132,8 @@ class BluetoothDeviceManager:
     
     def _register_default_configs(self):
         """注册默认设备配置"""
-        # 示例：某品牌EEG
+        # [DEPLOY] 在此注册真实的硬件设备UUID
+        # 示例：Cabin EEG
         self.device_configs["Cabin_EEG"] = DeviceConfig(
             name_prefix="Cabin_EEG",
             service_uuids=["0000fe55-0000-1000-8000-00805f9b34fb"],
@@ -162,6 +163,7 @@ class BluetoothDeviceManager:
         self.scanned_devices.clear()
         
         # 1. 添加模拟设备
+        # [DEPLOY] 部署时建议禁用模拟设备，或增加开关控制
         for sim_dev in self.simulated_devices:
             self.scanned_devices[sim_dev.address] = sim_dev
             

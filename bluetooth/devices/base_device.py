@@ -12,6 +12,8 @@ class DeviceConfig:
     name_prefix: str
     service_uuids: List[str]
     char_uuids: List[str]
+    # [DEPLOY] 如果需要自定义解析函数，可以在此处扩展 parser 字段
+    # parser: Optional[Callable] = None
 
 class BaseDevice(ABC):
     """

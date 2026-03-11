@@ -345,12 +345,19 @@ class BiosignalSystem(DeviceCallback):
         
         logger.info("系统已停止")
     
+    async def _serve_forever(self):
+        """保持服务运行"""
+        await self.start()
+        # 保持运行直到被中断
+        while True:
+            await asyncio.sleep(1)
+
     def run(self):
         """运行系统（阻塞方式）"""
         try:
-            asyncio.run(self.start())
+            asyncio.run(self._serve_forever())
         except KeyboardInterrupt:
-            logger.info("收到中断信号")
+            print("\n收到中断信号，正在停止...")
             asyncio.run(self.stop())
         except Exception as e:
             logger.error(f"系统运行出错: {e}", exc_info=True)
@@ -375,128 +382,141 @@ def main():
     
     if args.cli:
         async def run_cli():
-            await system.start()
-            devices_cache = []
-            print("CLI 已启动，输入 help 查看命令列表")
-            running = True
-            while running:
-                try:
-                    line = await asyncio.to_thread(input, "cmd> ")
-                except (EOFError, KeyboardInterrupt):
-                    line = "quit"
-                parts = line.strip().split()
-                if not parts:
-                    continue
-                cmd = parts[0].lower()
-                if cmd in {"quit", "exit"}:
-                    running = False
-                    continue
-                if cmd in {"help", "?"}:
-                    print("命令: prepare <subject_id> [protocol]")
-                    print("命令: start | pause | resume | stop")
-                    print("命令: marker <value>")
-                    print("命令: scan")
-                    print("命令: connect <index|address>")
-                    print("命令: disconnect <index|address>")
-                    print("命令: status")
-                    print("命令: quit")
-                    continue
-                if cmd == "prepare":
-                    if len(parts) < 2:
-                        print("缺少 subject_id")
+            try:
+                await system.start()
+                devices_cache = []
+                print("CLI 已启动，输入 help 查看命令列表")
+                running = True
+                while running:
+                    try:
+                        line = await asyncio.to_thread(input, "cmd> ")
+                    except (EOFError, KeyboardInterrupt):
+                        line = "quit"
+                    parts = line.strip().split()
+                    if not parts:
                         continue
-                    subject_id = parts[1]
-                    protocol = parts[2] if len(parts) > 2 else "default"
-                    message = type('Message', (), {
-                        'subject_id': subject_id,
-                        'protocol': protocol,
-                        'data': None
-                    })()
-                    result = await system._handle_prepare(message)
-                    print(f"实验准备完成: ID={result['experiment_id']}")
-                    continue
-                if cmd == "start":
-                    message = type('Message', (), {'data': None})()
-                    await system._handle_start(message)
-                    print("实验已开始")
-                    continue
-                if cmd == "pause":
-                    message = type('Message', (), {'data': None})()
-                    await system._handle_pause(message)
-                    print("实验已暂停")
-                    continue
-                if cmd == "resume":
-                    message = type('Message', (), {'data': None})()
-                    await system._handle_resume(message)
-                    print("实验已继续")
-                    continue
-                if cmd == "stop":
-                    message = type('Message', (), {'data': None})()
-                    await system._handle_stop(message)
-                    print("实验已停止")
-                    continue
-                if cmd == "marker":
-                    value = " ".join(parts[1:]) if len(parts) > 1 else "unknown"
-                    message = type('Message', (), {'data': {"marker": value}})()
-                    await system._handle_marker(message)
-                    print(f"标记已记录: {value}")
-                    continue
-                if cmd == "scan":
-                    devices_cache = await system.bt_manager.scan_devices(timeout=10.0)
-                    if not devices_cache:
-                        print("未发现设备")
-                    else:
-                        for idx, device in enumerate(devices_cache):
-                            print(f"[{idx}] {device.name} ({device.address}) RSSI: {device.rssi}dBm")
-                    continue
-                if cmd == "connect":
-                    if len(parts) < 2:
-                        print("缺少设备索引或地址")
+                    cmd = parts[0].lower()
+                    if cmd in {"quit", "exit"}:
+                        running = False
                         continue
-                    target = parts[1]
-                    address = None
-                    if target.isdigit() and devices_cache:
-                        index = int(target)
-                        if 0 <= index < len(devices_cache):
-                            address = devices_cache[index].address
-                    else:
-                        address = target
-                    if not address:
-                        print("无效的设备索引或地址")
+                    if cmd in {"help", "?"}:
+                        print("命令: prepare <subject_id> [protocol]")
+                        print("命令: start | pause | resume | stop")
+                        print("命令: marker <value>")
+                        print("命令: scan")
+                        print("命令: connect <index|address>")
+                        print("命令: disconnect <index|address>")
+                        print("命令: status")
+                        print("命令: quit")
                         continue
-                    ok = await system.bt_manager.connect_device(address)
-                    print("连接成功" if ok else "连接失败")
-                    continue
-                if cmd == "disconnect":
-                    if len(parts) < 2:
-                        print("缺少设备索引或地址")
+                    if cmd == "prepare":
+                        if len(parts) < 2:
+                            print("缺少 subject_id")
+                            continue
+                        subject_id = parts[1]
+                        protocol = parts[2] if len(parts) > 2 else "default"
+                        message = type('Message', (), {
+                            'subject_id': subject_id,
+                            'protocol': protocol,
+                            'data': None
+                        })()
+                        result = await system._handle_prepare(message)
+                        print(f"实验准备完成: ID={result['experiment_id']}")
                         continue
-                    target = parts[1]
-                    address = None
-                    if target.isdigit() and devices_cache:
-                        index = int(target)
-                        if 0 <= index < len(devices_cache):
-                            address = devices_cache[index].address
-                    else:
-                        address = target
-                    if not address:
-                        print("无效的设备索引或地址")
+                    if cmd == "start":
+                        message = type('Message', (), {'data': None})()
+                        await system._handle_start(message)
+                        print("实验已开始")
                         continue
-                    await system.bt_manager.disconnect_device(address)
-                    print("已断开连接")
-                    continue
-                if cmd == "status":
-                    print(f"experiment_id={system.current_experiment_id}")
-                    print(f"subject_id={system.current_subject_id}")
-                    print(f"is_recording={system.is_recording}")
-                    print(f"connected_device={system.connected_device}")
-                    continue
-                print("未知命令，输入 help 查看命令列表")
-            await system.stop()
+                    if cmd == "pause":
+                        message = type('Message', (), {'data': None})()
+                        await system._handle_pause(message)
+                        print("实验已暂停")
+                        continue
+                    if cmd == "resume":
+                        message = type('Message', (), {'data': None})()
+                        await system._handle_resume(message)
+                        print("实验已继续")
+                        continue
+                    if cmd == "stop":
+                        message = type('Message', (), {'data': None})()
+                        await system._handle_stop(message)
+                        print("实验已停止")
+                        continue
+                    if cmd == "marker":
+                        value = " ".join(parts[1:]) if len(parts) > 1 else "unknown"
+                        message = type('Message', (), {'data': {"marker": value}})()
+                        await system._handle_marker(message)
+                        print(f"标记已记录: {value}")
+                        continue
+                    if cmd == "scan":
+                        devices_cache = await system.bt_manager.scan_devices(timeout=10.0)
+                        if not devices_cache:
+                            print("未发现设备")
+                        else:
+                            for idx, device in enumerate(devices_cache):
+                                print(f"[{idx}] {device.name} ({device.address}) RSSI: {device.rssi}dBm")
+                        continue
+                    if cmd == "connect":
+                        if len(parts) < 2:
+                            print("缺少设备索引或地址")
+                            continue
+                        target = parts[1]
+                        address = None
+                        if target.isdigit() and devices_cache:
+                            index = int(target)
+                            if 0 <= index < len(devices_cache):
+                                address = devices_cache[index].address
+                        else:
+                            address = target
+                        if not address:
+                            print("无效的设备索引或地址")
+                            continue
+                        ok = await system.bt_manager.connect_device(address)
+                        print("连接成功" if ok else "连接失败")
+                        continue
+                    if cmd == "disconnect":
+                        if len(parts) < 2:
+                            print("缺少设备索引或地址")
+                            continue
+                        target = parts[1]
+                        address = None
+                        if target.isdigit() and devices_cache:
+                            index = int(target)
+                            if 0 <= index < len(devices_cache):
+                                address = devices_cache[index].address
+                        else:
+                            address = target
+                        if not address:
+                            print("无效的设备索引或地址")
+                            continue
+                        await system.bt_manager.disconnect_device(address)
+                        print("已断开连接")
+                        continue
+                    if cmd == "status":
+                        print(f"experiment_id={system.current_experiment_id}")
+                        print(f"subject_id={system.current_subject_id}")
+                        print(f"is_recording={system.is_recording}")
+                        print(f"connected_device={system.connected_device}")
+                        continue
+                    print("未知命令，输入 help 查看命令列表")
+            finally:
+                await system.stop()
+
         try:
             asyncio.run(run_cli())
         except KeyboardInterrupt:
-            asyncio.run(system.stop())
+            print("\n收到中断信号，正在停止...")
+        except Exception as e:
+            print(f"\n发生错误: {e}")
+        finally:
+            # 确保无论如何都尝试停止系统清理资源
+            try:
+                # 创建一个新的事件循环来运行清理任务，因为原来的可能已经关闭或处于不稳定状态
+                asyncio.run(system.stop())
+            except Exception as stop_error:
+                print(f"停止系统时出错: {stop_error}")
+
     elif args.gui:
         from gui import MainWindow
         

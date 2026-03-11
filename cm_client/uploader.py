@@ -136,6 +136,7 @@ class CloudUploader:
         if self.config.offline_mode:
             return False
 
+        # [DEPLOY] 确认API路径是否与后端一致
         endpoint = f"{self.config.server_url}/api/v1/experiments"
         payload = {
             "local_id": experiment_id,
@@ -154,9 +155,11 @@ class CloudUploader:
         if not data_points or self.config.offline_mode:
             return False
 
+        # [DEPLOY] 确认数据上传API路径
         endpoint = f"{self.config.server_url}/api/v1/experiments/{experiment_id}/data"
         
         # 压缩或格式化数据
+        # [DEPLOY] 如果数据量大，建议在此处增加 GZIP 压缩
         payload = {
             "experiment_id": experiment_id,
             "count": len(data_points),
@@ -170,6 +173,7 @@ class CloudUploader:
         if self.config.offline_mode:
             return
 
+        # [DEPLOY] 确认日志上传API路径
         endpoint = f"{self.config.server_url}/api/v1/logs"
         payload = {
             "level": level,

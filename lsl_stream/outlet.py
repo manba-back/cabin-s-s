@@ -96,12 +96,12 @@ class LSLOutletManager:
             logger.error(f"创建LSL流 {config.name} 失败: {e}")
             return False
     
-    def create_eeg_stream(self, name: str, channel_count: int = 8,
-                         sampling_rate: float = 250.0,
-                         channel_labels: Optional[List[str]] = None,
-                         source_id: str = "cabin_eeg_001") -> bool:
+    def create_eeg_stream(self, name: str, channel_count: int, sampling_rate: float, 
+                          channel_labels: List[str] = None, source_id: str = None) -> bool:
         """
         创建EEG数据流
+        
+        [DEPLOY] 注意：LSL流名称必须全局唯一，否则在同一网络下可能冲突
         
         参数:
             name: 流名称
@@ -113,6 +113,9 @@ class LSLOutletManager:
         返回:
             bool: 是否创建成功
         """
+        if not source_id:
+            source_id = name
+            
         config = StreamConfig(
             name=name,
             type="EEG",
@@ -120,7 +123,7 @@ class LSLOutletManager:
             sampling_rate=sampling_rate,
             channel_format="float32",
             source_id=source_id,
-            channel_labels=channel_labels or [f"EEG{i+1}" for i in range(channel_count)]
+            channel_labels=channel_labels
         )
         return self.create_stream(config)
     
@@ -217,6 +220,9 @@ class LSLOutletManager:
             if timestamp is None:
                 outlet.push_sample(sample)
             else:
+                # [DEPLOY] 生产环境中，建议使用 pylsl.local_clock() 获取时间戳
+                # 如果传入的时间戳是系统时间（如 time.time()），可能需要校准到 LSL 时钟域
+                # 简单做法：pylsl.local_clock() - (time.time() - timestamp)
                 outlet.push_sample(sample, timestamp)
         except Exception as e:
             logger.error(f"推送样本到 {stream_name} 失败: {e}")

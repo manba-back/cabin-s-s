@@ -256,9 +256,7 @@ class WebSocketServer:
         )
         self.is_running = True
         logger.info(f"WebSocket服务器已启动: ws://{self.host}:{self.port}")
-        
-        # 保持服务器运行
-        await self.server.wait_closed()
+
     
     async def stop(self):
         """停止WebSocket服务器"""
