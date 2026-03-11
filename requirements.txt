@@ -1,0 +1,27 @@
+# Cabin Biosignal System 依赖列表
+# Python 3.10+ 推荐
+
+# WebSocket 通信
+websockets>=11.0.0
+
+# 蓝牙 BLE 通信
+bleak>=0.20.0
+
+# LSL 数据流
+pylsl>=1.16.0
+
+# GUI 界面
+PyQt5>=5.15.0
+# 或者使用 tkinter (Python 内置)
+
+# 异步支持
+asyncio
+
+# 数据处理
+numpy>=1.24.0
+
+# 数据库 (SQLite3 是 Python 内置)
+# 无需额外安装
+
+# 打包工具
+pyinstaller>=5.0.0
